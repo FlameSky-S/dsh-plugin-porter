@@ -6,19 +6,19 @@
 
 [![Build plugin package](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml/badge.svg)](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.2-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](package.json)
 
 这是本项目的完整中文文档，也是 GitHub 仓库首页。英文说明见 [README.en.md](README.en.md)。
 
-把当前 DSH 里安装的插件（含**依赖闭包**和**文档**）导出成一个可刻盘 / 拷 U 盘的目录，带到隔离内网后，再从这个目录里选择安装或更新插件。
+把当前 DSH 里安装的插件（含**依赖闭包**和**文档**）导出成一个可刻盘 / 拷 U 盘的 zip 压缩包，带到隔离内网后，直接选择这个 zip 安装或更新插件。
 
 > 仓库：<https://github.com/FlameSky-S/dsh-plugin-porter>  
 > 问题反馈：<https://github.com/FlameSky-S/dsh-plugin-porter/issues>
 
 它解决的是三个具体问题：
 
-1. **外网导出**：选择插件，自动收集它的运行时依赖、README / LICENSE / GitHub 上游 README，生成带 SHA-256 校验的搬运包。
-2. **内网导入**：在 DSH 的「设置 → 插件搬运 → 导入」里扫描搬运目录，看到版本与安装状态，勾选后离线安装 / 更新。
+1. **外网导出**：选择插件，自动收集它的运行时依赖、README / LICENSE / GitHub 上游 README，生成带 SHA-256 校验的 zip 搬运包；列表里会显示插件最后更新日期。
+2. **内网导入**：在 DSH 的「设置 → 插件搬运 → 导入」里选择 zip（或解压后的目录），看到版本与安装状态，勾选后离线安装 / 更新。
 3. **自举安装**：内网机器还没有本插件时，用包内的 `install-porter.cmd` / `.ps1` 一键把它装进 DSH profile，不依赖 npm、pnpm 或网络。
 
 > 适用场景：外网机器可以联网，内网机器完全隔离；两台机器的 DSH 大版本、操作系统和 CPU 架构一致。
@@ -31,8 +31,9 @@
 
 1. 安装并启用本插件（见下方「安装本插件」）。
 2. 打开 **设置 → 插件搬运 → 导出**。
-3. 勾选要搬运的插件；输出目录默认是桌面。
-4. 点「导出所选插件」。导出在后台执行，完成后界面会显示目标目录与统计；大依赖闭包不会因为请求超时而失败。完成后会得到：
+3. 勾选要搬运的插件；输出目录默认是桌面。列表中会显示每个插件的最后更新日期。
+4. 点「导出所选插件」。导出在后台执行，完成后会生成一个 zip 并显示压缩包路径、大小和 SHA-256；按钮「打开文件夹」会直接定位到压缩包所在目录。
+5. 压缩包内容（解压后）：
 
 ```text
 dsh-plugin-porter-export-20261107-161500/
@@ -48,12 +49,12 @@ dsh-plugin-porter-export-20261107-161500/
 ├─ INSTALL.md             # 面向内网操作者的中文步骤
 ```
 
-5. 把**整个目录**刻盘或拷贝到内网。不要只挑 `packages/` 子目录——导入依赖 `manifest.json` 和 `checksums.json`。
+6. 把**zip 压缩包**刻盘或拷贝到内网。导入时可以直接选择 zip，无需解压；只有首次自举安装搬运助手时才需要解压。
 
 ### 第二步：内网安装本插件（首次或更新助手时）
 
 1. 完全退出 DSH（托盘图标 → 退出），不要只关窗口。
-2. 在搬运目录里运行：
+2. 解压 zip，在解压后的根目录里运行：
 
 ```bat
 install-porter.cmd
@@ -85,7 +86,7 @@ Linux / macOS：
 ### 第三步：内网安装 / 更新插件
 
 1. **设置 → 插件搬运 → 导入**。
-2. 点「选择文件夹」选择搬运目录（也可以直接粘贴绝对路径，例如 `E:\dsh-plugin-porter-export-20261107-161500`），点「扫描搬运目录」。
+2. 填写 zip 压缩包的绝对路径（例如 `E:\dsh-plugin-porter-export-20261107-161500.zip`），也可以填解压后的目录；点「扫描搬运包」。扫描会先解压到 profile 的临时目录，结束后自动清理。
 3. 核对：
    - 校验结果（SHA-256 是否全部通过）；
    - 每个插件显示：包内版本、已安装版本、状态（新装 / 相同 / 可更新 / 降级）；
@@ -100,13 +101,13 @@ Linux / macOS：
 ### 方式 0：从 GitHub Actions 下载构建好的 zip（推荐给普通用户）
 
 1. 打开 [Build plugin package](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml) 工作流，点最近一次绿色运行。
-2. 在运行页面底部找到 **Artifacts**，下载 `dsh-plugin-porter-0.1.2`。
+2. 在运行页面底部找到 **Artifacts**，下载 `dsh-plugin-porter-0.2.0`。
 3. 解压后按机器状态二选一：
    - **内网机器还没有本插件**：运行 `scripts\install-porter.cmd`，把搬运助手装进默认的 `desktop` profile；
    - **已经能在设置里看到「插件搬运」**：把解压目录作为本地 bundle 安装，或运行 `scripts\install-porter.ps1` 覆盖升级。
 4. 完全退出并重启 DSH。
 
-> GitHub Actions 的 artifact 下载需要登录 GitHub。如果维护者已经推送 `v0.1.2` 标签，[Releases](https://github.com/FlameSky-S/dsh-plugin-porter/releases) 页面会附同样的 zip 和 `.sha256`，可以直接拷到内网。
+> GitHub Actions 的 artifact 下载需要登录 GitHub。如果维护者已经推送 `v0.2.0` 标签，[Releases](https://github.com/FlameSky-S/dsh-plugin-porter/releases) 页面会附同样的 zip 和 `.sha256`，可以直接拷到内网。
 
 ### 方式 A：从源码目录安装（推荐给开发者）
 
@@ -140,7 +141,7 @@ git clone https://github.com/FlameSky-S/dsh-plugin-porter.git
 
 ### 导入页
 
-- 扫描目录后显示清单来源、生成时间、目标 profile、文件校验结果。
+- 扫描 zip（或解压后的目录）后显示清单来源、生成时间、目标 profile、文件校验结果；导入时会先备份再安装。
 - 插件状态：
   - `new`：本机未安装；
   - `same`：版本相同（默认不勾选，可手动重装）；
@@ -164,15 +165,15 @@ git clone https://github.com/FlameSky-S/dsh-plugin-porter.git
 2. 打标签并推送：
 
    ```bash
-   git tag v0.1.2
-   git push origin v0.1.2
+   git tag v0.2.0
+   git push origin v0.2.0
    ```
 
 3. 工作流会校验标签与 `package.json` 版本一致，然后创建 Release 并附上 zip 与 `.sha256`。
 
 ## 命令行
 
-导出目录里带 `porter-cli.cmd` / `porter-cli.sh`，也可以用仓库里的 `bin/porter.mjs`。需要 PATH 中有 Node.js（DSH 自带的运行时也可以）。
+压缩包内带 `porter-cli.cmd` / `porter-cli.sh`，也可以用仓库里的 `bin/porter.mjs`。需要 PATH 中有 Node.js（DSH 自带的运行时也可以）。
 
 ```bash
 # 查看 profile 与插件
@@ -313,14 +314,14 @@ node --check index.js
 node --check client.js
 node --check bin/porter.mjs
 
-# 本地导出到临时目录
+# 本地导出 zip
 node bin/porter.mjs export --plugins dsh-skill-hub --out .porter-test/exports
 
-# 扫描
-node bin/porter.mjs scan --dir .porter-test/exports/<生成的目录>
+# 扫描 zip 或解压目录
+node bin/porter.mjs scan --dir .porter-test/exports/<生成的 zip>
 
 # 在临时 profile 上测试离线安装
-node bin/porter.mjs install --dir <导出目录> --plugins dsh-skill-hub --profile-dir .porter-test/profile
+node bin/porter.mjs install --dir <zip或目录> --plugins dsh-skill-hub --profile-dir .porter-test/profile
 ```
 
 目录：
@@ -330,8 +331,11 @@ index.js            Host 入口：注册 /api/dsh-plugin-porter/*、信任栅栏
 client.js           Web UI：settings.section 面板（导出 / 导入 / 说明）
 lib/util.mjs        文件、哈希、版本、路径安全工具
 lib/profile.mjs     profile 解析、插件清单、依赖闭包、状态/默认值
-lib/export.mjs      导出：复制包、文档、清单、校验和
-lib/import.mjs      扫描、校验、安装/更新、回滚
+lib/export.mjs      导出：复制包、文档、清单、校验和、zip
+lib/import.mjs      扫描、校验、安装/更新、回滚、zip 解压
+lib/zip.mjs         zip 生成/解压（PowerShell ZipFile，无外部依赖）
+lib/jobs.mjs        后台任务注册表（导出/扫描/安装）
+lib/pnpm.mjs        pnpm store 元数据修复
 bin/porter.mjs      CLI
 scripts/            内网自举安装脚本（PowerShell / cmd / sh）
 docs/               本插件文档

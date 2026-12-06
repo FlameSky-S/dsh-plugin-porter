@@ -8,7 +8,7 @@
 {
   "schema": "dsh-plugin-porter/export@1",
   "createdAt": "2026-11-07T08:14:01.821Z",
-  "createdBy": { "name": "dsh-plugin-porter", "version": "0.1.2" },
+  "createdBy": { "name": "dsh-plugin-porter", "version": "0.2.0" },
   "source": {
     "profileDir": "C:\\Users\\alice\\.dsh\\profiles\\desktop",
     "profileName": "desktop",
@@ -49,6 +49,8 @@
 
 `packages[].path` 必须是导出目录内的相对路径；扫描时用路径包含检查拒绝 `..` 穿越。`plugins[].closure` 是安装该插件时需要一起复制的所有包键。
 
+导出产物是一个 zip 压缩包，内部根目录包含上述 `manifest.json`、`checksums.json`、`packages/`、`docs/`、`porter/` 和安装脚本。Windows 使用 PowerShell 的 `System.IO.Compression.ZipFile` 生成/解压（UTF-8 文件名、逐条目路径检查、8 GiB 展开上限），不依赖系统 `zip`/`unzip`。导入 zip 时先解压到 `<profile>/.dsh-plugin-porter/import-cache/`，扫描/安装结束后自动清理。
+
 ## 2. 依赖闭包算法
 
 ```
@@ -71,13 +73,17 @@ while queue:
 ## 3. 离线安装算法
 
 ```text
-scan(dir):
+scan(path):
+  if path is a .zip: extract to <profile>/.dsh-plugin-porter/import-cache/<stamp>/
+  if extracted root has one nested folder with manifest.json: use that folder
   read manifest.json, validate schema
   verify every file in checksums.json (sha256)
   for each plugin: compare manifest version with profile installed version
-  return { manifest, checksums, plugins[], target }
+  return { manifest, checksums, plugins[], target, dir: original zip-or-dir }
+  clean temporary extraction
 
-install(dir, selected):
+install(path, selected):
+  prepare/extract path as above; keep temp until install finishes
   require checksums.ok unless allowUnverified
   compute package set = union(plugin.closure)
   backup profile/package.json
@@ -92,6 +98,7 @@ install(dir, selected):
     dsh.profile.bundles += plugin.name (only when dsh.bundle.patch exists)
   repair pnpm store metadata in node_modules/.modules.yaml
   on any failure: restore package dirs + package.json
+  clean temporary extraction
   return { installed, restartRequired: true }
 ```
 
@@ -117,6 +124,7 @@ install(dir, selected):
 | POST | `/import/scan` | 启动扫描任务（`dir`），返回 `202 {jobId}` |
 | POST | `/import/install` | 启动安装任务（`dir`、`pluginNames`、`allowUnverified`），返回 `202 {jobId}` |
 | GET | `/job?jobId=…` | 轮询任务：`running` / `done` + `result` / `error` |
+| POST | `/reveal` | 在系统文件管理器中打开 `{path}`（仅绝对目录，win32 用 `explorer.exe`） |
 
 导出、扫描、安装都是后台任务。这样每个 HTTP/IPC 请求都很短，大依赖闭包不会因为桌面端 IPC 或代理的超时限制而变成 `Failed to fetch`；前端每 800 ms 轮询一次。
 

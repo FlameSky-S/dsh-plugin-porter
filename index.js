@@ -1,5 +1,7 @@
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readJsonSafe } from './lib/util.mjs';
 import {
@@ -195,6 +197,17 @@ function requireAbsoluteDir(value, label) {
   return path.resolve(trimmed);
 }
 
+function openFolderInFileManager(folder) {
+  const options = { detached: true, stdio: 'ignore', windowsHide: false };
+  let command;
+  if (process.platform === 'win32') command = 'explorer.exe';
+  else if (process.platform === 'darwin') command = 'open';
+  else command = 'xdg-open';
+  const child = spawn(command, [folder], options);
+  child.on('error', () => {});
+  child.unref();
+}
+
 async function repairExistingProfilePnpm(logger) {
   try {
     const profileDir = await resolveProfileDir();
@@ -270,7 +283,7 @@ export function apply(ctx) {
         const job = jobs.start('export', async () => {
           const summary = await exportPlugins(options);
           await writeState(profileDir, {
-            lastExportParent: path.dirname(summary.targetDir),
+            lastExportParent: summary.outputParent || path.dirname(summary.targetDir),
             includeDocs: options.includeDocs,
             fetchDocs: options.fetchDocs,
           }).catch(() => {});
@@ -290,6 +303,18 @@ export function apply(ctx) {
         const job = jobs.get(jobId);
         if (!job) throw new PorterError(`Unknown job: ${jobId}`, 404);
         return job;
+      },
+    }),
+    route({
+      path: `${API_PREFIX}/reveal`,
+      method: 'POST',
+      jsonBody: true,
+      handler: async ({ body }) => {
+        const folder = requireAbsoluteDir(body?.path, 'path');
+        const stat = await fsp.stat(folder).catch(() => null);
+        if (!stat?.isDirectory()) throw new PorterError(`Folder not found: ${folder}`, 404);
+        openFolderInFileManager(folder);
+        return { ok: true, path: folder };
       },
     }),
     route({

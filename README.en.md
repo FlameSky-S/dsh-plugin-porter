@@ -5,14 +5,14 @@
 [![Build plugin package](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml/badge.svg)](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Export installed DSH plugins — with their **dependency closure** and **documentation** — to removable media, then install or update them inside an isolated intranet from that folder. It also bootstraps itself on the intranet without npm, pnpm, or network access.
+Export installed DSH plugins — with their **dependency closure** and **documentation** — as a zip archive on removable media, then install or update them inside an isolated intranet directly from that zip. It also bootstraps itself on the intranet without npm, pnpm, or network access.
 
 ## Why
 
 Air-gapped DSH machines cannot reach the npm registry. This plugin:
 
-1. **Exports** selected plugins plus every runtime dependency, README/LICENSE/GitHub docs, and SHA-256 checksums.
-2. **Imports** on the intranet: scans the transported folder, shows versions and update status, and copies the selected package closure into the profile.
+1. **Exports** selected plugins plus every runtime dependency, README/LICENSE/GitHub docs, and SHA-256 checksums as a zip archive; the list also shows each plugin's last-updated date.
+2. **Imports** on the intranet: scans the zip (or an extracted folder), shows versions and update status, and copies the selected package closure into the profile.
 3. **Self-installs** on a machine that does not have the plugin yet via `install-porter.cmd` / `.ps1` / `.sh`.
 
 Typical setup: an online machine exports; a fully isolated machine imports. Both should use the same DSH major version, OS, and CPU architecture.
@@ -23,8 +23,8 @@ Typical setup: an online machine exports; a fully isolated machine imports. Both
 
 1. Install and enable this bundle.
 2. Open **Settings → Plugin Porter → Export**.
-3. Select plugins; the output defaults to the desktop.
-4. Click **Export selected plugins**. Export runs as a background job, so a large dependency closure cannot fail as a timed-out request; the panel reports the target folder when it finishes. The generated folder contains:
+3. Select plugins; the output defaults to the desktop. The list shows each plugin's last-updated date.
+4. Click **Export selected plugins**. Export runs as a background job, so a large dependency closure cannot fail as a timed-out request; the panel reports the generated zip, its size and SHA-256, and an **Open folder** button that reveals the archive location. Archive contents (after extraction):
 
 ```text
 dsh-plugin-porter-export-YYYYMMDD-HHmmss/
@@ -40,11 +40,11 @@ dsh-plugin-porter-export-YYYYMMDD-HHmmss/
 ├─ INSTALL.md             operator steps (Chinese)
 ```
 
-Copy the **whole folder** to the intranet.
+Copy the **zip archive** to the intranet. Import can select it directly; extract it only when bootstrapping the porter itself.
 
 ### 2. Install this plugin on the intranet
 
-Fully quit DSH (tray → Quit), then run:
+Extract the zip, fully quit DSH (tray → Quit), then run from the extracted root:
 
 ```bat
 install-porter.cmd
@@ -69,7 +69,7 @@ Linux/macOS:
 ### 3. Install or update plugins
 
 1. **Settings → Plugin Porter → Import**.
-2. Choose the transported folder (or paste its absolute path) and scan.
+2. Enter the absolute path of the zip (for example `E:\dsh-plugin-porter-export-YYYYMMDD-HHmmss.zip`) or an extracted folder, then scan. A zip is extracted to a temporary profile directory and cleaned up automatically.
 3. Check integrity, versions, and statuses (`new` / `same` / `update` / `downgrade`).
 4. Install the selected plugins. Affected packages and `package.json` are backed up first; failures roll back.
 5. Fully quit and restart DSH.

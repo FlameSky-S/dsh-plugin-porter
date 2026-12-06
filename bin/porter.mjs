@@ -21,11 +21,11 @@ function usage() {
 用法:
   porter list                      列出当前 profile 中已安装的插件
   porter status                    显示 profile / DSH / 搬运助手状态
-  porter export --all --out <目录>  导出全部插件（或 --plugins a,b）
-  porter scan --dir <导出目录>      扫描并校验搬运目录
-  porter install --dir <导出目录> --plugins a,b
+  porter export --all --out <目录>  导出全部插件为 zip（或 --plugins a,b）
+  porter scan --dir <zip或目录>     扫描并校验搬运包
+  porter install --dir <zip或目录> --plugins a,b
                                    安装/更新指定插件
-  porter verify --dir <导出目录>    仅校验文件完整性
+  porter verify --dir <zip或目录>   仅校验文件完整性
   porter repair                    修复 pnpm store 元数据（卸载报错时使用）
   porter where                     显示插件包目录
 
@@ -226,22 +226,23 @@ async function main() {
     if (options.json) {
       console.log(JSON.stringify(result, null, 2));
     } else {
-      console.log(`\n导出完成: ${result.targetDir}`);
+      console.log(`\n导出完成: ${result.archivePath || result.targetDir}`);
+      console.log(`压缩包 ${formatBytes(result.archiveBytes || 0)}，SHA-256 ${result.archiveSha256 || '—'}`);
       console.log(`插件 ${result.plugins.length} 个, 包 ${result.packages} 个, 文档 ${result.docs.copied} 份 (上游 ${result.docs.remoteFetched})`);
-      console.log(`大小约 ${formatBytes(result.totals.bytes)}`);
+      console.log(`原始文件约 ${formatBytes(result.totals.bytes)}`);
       for (const warning of result.warnings) console.log(`警告: ${warning}`);
-      console.log('\n把整个目录复制到内网，运行 install-porter.cmd 安装本插件，或在已安装后使用 设置 → 插件搬运 → 导入。');
+      console.log('\n把 zip 复制到内网；如内网未安装本插件，先解压并运行 install-porter.cmd。已安装时在 设置 → 插件搬运 → 导入 中直接选择 zip。');
     }
     return 0;
   }
 
   if (command === 'scan' || command === 'verify') {
-    if (!options.dir) throw new Error('Specify --dir <export directory>');
+    if (!options.dir) throw new Error('Specify --dir <zip-or-directory>');
     const result = await scanExport(path.resolve(options.dir), profileDir);
     if (options.json) {
       console.log(JSON.stringify(result, null, 2));
     } else {
-      console.log(`目录: ${result.dir}`);
+      console.log(`搬运包: ${result.dir}`);
       console.log(`来源 DSH: ${result.manifest.source?.dshVersion || '未知'}  当前 DSH: ${result.target.dshVersion || '未知'}`);
       console.log(`校验: ${result.checksums.ok ? '通过' : '失败'}  已检查 ${result.checksums.checked} 个文件`);
       if (!result.checksums.ok) {
@@ -270,7 +271,7 @@ async function main() {
   }
 
   if (command === 'install') {
-    if (!options.dir) throw new Error('Specify --dir <export directory>');
+    if (!options.dir) throw new Error('Specify --dir <zip-or-directory>');
     if (options.pluginNames.length === 0) throw new Error('Specify --plugins a,b');
     const result = await installExport({
       exportDir: path.resolve(options.dir),

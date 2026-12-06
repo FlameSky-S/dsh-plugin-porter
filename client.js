@@ -50,10 +50,12 @@ window.__ModuleLoader__.load({
       'common.unknownError': '未知错误',
       'common.error': '出错了',
       'common.chooseFolder': '选择文件夹',
+      'common.openFolder': '打开文件夹',
 
       'error.timeout': '请求超时。请检查路径是否正确后重试；大目录的校验与导出可能需要更长时间。',
       'error.requestFailed': '请求失败：{message}',
       'error.pickFailed': '打开文件夹选择器失败：{message}',
+      'error.openFailed': '打开文件夹失败：{message}',
 
       'badge.bundle': 'bundle',
       'badge.client': 'client',
@@ -68,35 +70,37 @@ window.__ModuleLoader__.load({
       'export.loadError': '无法读取插件信息',
       'export.selected': '已选 {count} 个',
       'export.pluginMeta': '体积 {size} · 直接依赖 {deps} 个 · 文档 {docs} 份',
+      'export.updatedAt': '最后更新 {date}',
       'export.settingsTitle': '导出设置',
       'export.outputParent': '输出父目录',
       'export.outputParentPlaceholder': '例如 E:\\dsh-plugin-porter-export',
-      'export.outputParentHint': '服务器会在这个目录下新建带时间戳的子文件夹（如 dsh-plugin-porter-export-20261107-161500），不会覆盖已有目录。',
+      'export.outputParentHint': '服务器会在这个目录下新建带时间戳的 zip 压缩包（如 dsh-plugin-porter-export-20261107-161500.zip），不会覆盖已有文件。',
       'export.includeDocs': '包含本地文档',
       'export.includeDocsHint': '复制插件自带的 README 等本地文档到 docs/。',
       'export.fetchDocs': '尝试抓取 GitHub 文档',
       'export.fetchDocsHint': '外网可用时从插件仓库补充 README / CHANGELOG；失败会记入提示，不影响导出。',
       'export.submit': '导出所选插件',
       'export.submitting': '正在导出…',
-      'export.busy': '正在导出，请稍候…（复制依赖包可能需要几分钟，请不要关闭页面）',
+      'export.busy': '正在导出，请稍候…（打包依赖可能需要几分钟，请不要关闭页面）',
       'export.noSelection': '请至少选择一个插件。',
       'export.needOutputParent': '请填写输出父目录。',
       'export.resultTitle': '导出结果',
       'export.done': '导出完成，用时 {seconds} 秒。',
-      'export.targetDir': '目标目录',
+      'export.archivePath': '压缩包',
       'export.stats': '{packages} 个包 · {files} 个文件 · {bytes}',
+      'export.archiveStats': '压缩包 {bytes} · SHA-256 {sha}',
       'export.docStats': '文档：复制 {copied} 份 · 远程抓取 {fetched} 份 · 跳过 {skipped} 份',
-      'export.mediaHint': '请把整个目标文件夹复制到 DVD / U 盘 / 移动硬盘——只拷贝 packages/ 会缺少 manifest.json 和 checksums.json。',
+      'export.mediaHint': '请把生成的 zip 复制到 DVD / U 盘 / 移动硬盘。内网导入时可直接选择 zip，无需解压。',
       'export.warnTitle': '导出提示',
 
-      'import.title': '扫描搬运目录',
-      'import.dirLabel': '搬运目录路径',
-      'import.dirPlaceholder': '例如 E:\\dsh-plugin-porter-export-20261107-161500',
-      'import.dirHint': '填写导出包根目录（包含 manifest.json 与 packages/），扫描不会修改任何文件。',
-      'import.scan': '扫描搬运目录',
+      'import.title': '扫描搬运包',
+      'import.dirLabel': '搬运包路径',
+      'import.dirPlaceholder': '例如 E:\\dsh-plugin-porter-export-20261107-161500.zip',
+      'import.dirHint': '填写 zip 压缩包或解压后的根目录（包含 manifest.json 与 packages/），扫描不会修改任何文件。',
+      'import.scan': '扫描搬运包',
       'import.scanBusy': '扫描中…',
       'import.scanning': '正在扫描并校验文件…',
-      'import.needDir': '请填写搬运目录路径。',
+      'import.needDir': '请填写搬运包路径。',
       'import.summaryTitle': '搬运包信息',
       'import.createdAt': '导出时间',
       'import.sourceLabel': '来源',
@@ -113,7 +117,7 @@ window.__ModuleLoader__.load({
       'import.checksumsWarn': '校验未通过时仍可查看内容，但安装可能被服务器拒绝。',
       'import.checksumLine': '期望 {expected} / 实际 {actual}',
       'import.pluginsTitle': '选择要安装的插件',
-      'import.empty': '搬运目录里没有插件。',
+      'import.empty': '搬运包里没有插件。',
       'import.selected': '已选 {count} 个',
       'import.colPlugin': '插件',
       'import.colVersion': '导出版本',
@@ -143,16 +147,16 @@ window.__ModuleLoader__.load({
       'about.workflowTitle': '离线搬运流程',
       'about.workflowIntro': '外网机器导出 → 移动介质 → 内网机器扫描安装。整个过程不访问 npm registry，也不执行 pnpm install。',
       'about.step1': '在外网机器打开 设置 → 插件搬运 → 导出，勾选插件并导出到本地磁盘。',
-      'about.step2': '把导出的整个文件夹复制到 DVD / U 盘 / 移动硬盘。',
-      'about.step3': '在内网机器打开 设置 → 插件搬运 → 导入，扫描该目录并核对校验状态。',
+      'about.step2': '把导出的 zip 压缩包复制到 DVD / U 盘 / 移动硬盘。',
+      'about.step3': '在内网机器打开 设置 → 插件搬运 → 导入，选择该 zip 或解压后的目录并核对校验状态。',
       'about.step4': '勾选要安装的插件并点击安装，然后重启 DSH。',
       'about.installTitle': '在没有搬运插件的机器上引导安装',
-      'about.installIntro': '如果内网机器还没装「插件搬运」：把导出的整个目录复制到本机，在目录根下运行 install-porter.cmd；或使用 PowerShell 执行下面的命令。完成后重启 DSH，再打开 设置 → 插件搬运。',
+      'about.installIntro': '如果内网机器还没装「插件搬运」：先解压导出的 zip，在根目录运行 install-porter.cmd；或使用 PowerShell 执行下面的命令。完成后重启 DSH，再打开 设置 → 插件搬运。',
       'about.cmd1': 'install-porter.cmd',
       'about.cmd2': 'powershell -ExecutionPolicy Bypass -File .\\install-porter.ps1',
       'about.installHint': '脚本只把 porter/ 下的文件复制到当前 profile 并更新 profile 清单，全程离线。',
-      'about.structureTitle': '导出目录结构',
-      'about.structureIntro': '整个目录是一个自包含的离线包；安装前会用 checksums.json 校验。',
+      'about.structureTitle': '压缩包内容',
+      'about.structureIntro': 'zip 是一个自包含的离线包；安装前会用 checksums.json 校验。',
       'about.structure.manifest': 'manifest.json — 插件、包与文档清单，以及来源 DSH/平台信息',
       'about.structure.checksums': 'checksums.json — 所有文件的 SHA-256 校验值',
       'about.structure.packages': 'packages/ — 所选插件及其依赖闭包（每个包一个目录）',
@@ -188,10 +192,12 @@ window.__ModuleLoader__.load({
       'common.unknownError': 'Unknown error',
       'common.error': 'Something went wrong',
       'common.chooseFolder': 'Choose folder',
+      'common.openFolder': 'Open folder',
 
       'error.timeout': 'Request timed out. Check the path and try again; hashing or exporting a large directory can take longer.',
       'error.requestFailed': 'Request failed: {message}',
       'error.pickFailed': 'Could not open the folder picker: {message}',
+      'error.openFailed': 'Could not open the folder: {message}',
 
       'badge.bundle': 'bundle',
       'badge.client': 'client',
@@ -206,35 +212,37 @@ window.__ModuleLoader__.load({
       'export.loadError': 'Could not load plugin information',
       'export.selected': '{count} selected',
       'export.pluginMeta': 'Size {size} · {deps} direct deps · {docs} docs',
+      'export.updatedAt': 'Last updated {date}',
       'export.settingsTitle': 'Export settings',
       'export.outputParent': 'Output parent directory',
       'export.outputParentPlaceholder': 'e.g. E:\\dsh-plugin-porter-export',
-      'export.outputParentHint': 'The server creates a timestamped subfolder inside this directory (for example dsh-plugin-porter-export-20261107-161500); existing folders are never overwritten.',
+      'export.outputParentHint': 'The server creates a timestamped zip archive inside this directory (for example dsh-plugin-porter-export-20261107-161500.zip); existing files are never overwritten.',
       'export.includeDocs': 'Include local docs',
       'export.includeDocsHint': 'Copy local README and similar files shipped with the plugin into docs/.',
       'export.fetchDocs': 'Try fetching GitHub docs',
       'export.fetchDocsHint': 'When the internet is available, supplement README / CHANGELOG from the plugin repository; failures are reported as warnings and do not block the export.',
       'export.submit': 'Export selected plugins',
       'export.submitting': 'Exporting…',
-      'export.busy': 'Exporting, please wait… (copying dependency packages can take a few minutes; do not close this page)',
+      'export.busy': 'Exporting, please wait… (packing dependency packages can take a few minutes; do not close this page)',
       'export.noSelection': 'Select at least one plugin.',
       'export.needOutputParent': 'Enter an output parent directory.',
       'export.resultTitle': 'Export result',
       'export.done': 'Export finished in {seconds} seconds.',
-      'export.targetDir': 'Target directory',
+      'export.archivePath': 'Archive',
       'export.stats': '{packages} packages · {files} files · {bytes}',
+      'export.archiveStats': 'Archive {bytes} · SHA-256 {sha}',
       'export.docStats': 'Docs: copied {copied} · fetched {fetched} · skipped {skipped}',
-      'export.mediaHint': 'Copy the whole target folder to a DVD / USB drive / removable disk. Copying only packages/ leaves out manifest.json and checksums.json.',
+      'export.mediaHint': 'Copy the generated zip to a DVD / USB drive / removable disk. In Import you can select the zip directly; no extraction is needed.',
       'export.warnTitle': 'Export warnings',
 
-      'import.title': 'Scan an export directory',
-      'import.dirLabel': 'Export directory path',
-      'import.dirPlaceholder': 'e.g. E:\\dsh-plugin-porter-export-20261107-161500',
-      'import.dirHint': 'Point at the export root (the folder containing manifest.json and packages/). Scanning does not modify any file.',
-      'import.scan': 'Scan directory',
+      'import.title': 'Scan an export package',
+      'import.dirLabel': 'Export package path',
+      'import.dirPlaceholder': 'e.g. E:\\dsh-plugin-porter-export-20261107-161500.zip',
+      'import.dirHint': 'Point at the .zip archive or an extracted export root (containing manifest.json and packages/). Scanning does not modify any file.',
+      'import.scan': 'Scan package',
       'import.scanBusy': 'Scanning…',
       'import.scanning': 'Scanning and verifying files…',
-      'import.needDir': 'Enter the export directory path.',
+      'import.needDir': 'Enter the export package path.',
       'import.summaryTitle': 'Export package',
       'import.createdAt': 'Created at',
       'import.sourceLabel': 'Source',
@@ -251,7 +259,7 @@ window.__ModuleLoader__.load({
       'import.checksumsWarn': 'You can still inspect the package, but the server may refuse to install it.',
       'import.checksumLine': 'expected {expected} / actual {actual}',
       'import.pluginsTitle': 'Choose plugins to install',
-      'import.empty': 'No plugins found in this export directory.',
+      'import.empty': 'No plugins found in this export package.',
       'import.selected': '{count} selected',
       'import.colPlugin': 'Plugin',
       'import.colVersion': 'Exported',
@@ -281,16 +289,16 @@ window.__ModuleLoader__.load({
       'about.workflowTitle': 'Offline workflow',
       'about.workflowIntro': 'Export on an internet-connected machine → removable media → scan and install on the intranet machine. No npm registry is accessed and no pnpm install runs.',
       'about.step1': 'On the internet machine open Settings → Plugin Porter → Export, choose plugins and export to a local disk.',
-      'about.step2': 'Copy the whole exported folder to a DVD / USB drive / removable disk.',
-      'about.step3': 'On the intranet machine open Settings → Plugin Porter → Import, scan that directory and check the verification status.',
+      'about.step2': 'Copy the exported zip archive to a DVD / USB drive / removable disk.',
+      'about.step3': 'On the intranet machine open Settings → Plugin Porter → Import, select that zip (or its extracted folder) and check the verification status.',
       'about.step4': 'Select the plugins to install, click Install, then restart DSH.',
       'about.installTitle': 'Bootstrap the porter on a machine without it',
-      'about.installIntro': 'If the intranet machine does not have Plugin Porter yet: copy the whole export folder to that machine and run install-porter.cmd from its root; or run the PowerShell command below. Then restart DSH and open Settings → Plugin Porter.',
+      'about.installIntro': 'If the intranet machine does not have Plugin Porter yet: extract the exported zip and run install-porter.cmd from its root; or run the PowerShell command below. Then restart DSH and open Settings → Plugin Porter.',
       'about.cmd1': 'install-porter.cmd',
       'about.cmd2': 'powershell -ExecutionPolicy Bypass -File .\\install-porter.ps1',
       'about.installHint': 'The script only copies porter/ into the current profile and updates the profile manifest; it stays fully offline.',
-      'about.structureTitle': 'Export folder layout',
-      'about.structureIntro': 'The whole folder is a self-contained offline package; installs are verified against checksums.json first.',
+      'about.structureTitle': 'Archive contents',
+      'about.structureIntro': 'The zip is a self-contained offline package; installs are verified against checksums.json first.',
       'about.structure.manifest': 'manifest.json — plugin, package and docs inventory plus source DSH/platform information',
       'about.structure.checksums': 'checksums.json — SHA-256 checksums for every file',
       'about.structure.packages': 'packages/ — one directory per selected plugin and each dependency in its closure',
@@ -332,6 +340,13 @@ window.__ModuleLoader__.load({
       const date = new Date(value);
       if (isNaN(date.getTime())) return String(value);
       return date.toLocaleString();
+    }
+
+    function formatDay(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return String(value);
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' });
     }
 
     function shortHash(value) {
@@ -701,7 +716,7 @@ window.__ModuleLoader__.load({
             size: formatBytes(plugin.sizeBytes),
             deps: formatNumber(plugin.dependencyCount),
             docs: formatNumber(docs),
-          }))
+          }) + (plugin.updatedAt ? ' · ' + t('export.updatedAt', { date: formatDay(plugin.updatedAt) }) : ''))
         )
       );
     }
@@ -719,7 +734,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false);
       const [result, setResult] = React.useState(null);
       const [error, setError] = React.useState(null);
-      const [copied, setCopied] = React.useState(false);
+      const [opening, setOpening] = React.useState(false);
 
       const mountedRef = React.useRef(true);
       const loadSeq = React.useRef(0);
@@ -823,16 +838,19 @@ window.__ModuleLoader__.load({
         });
       }
 
-      function copyTarget() {
-        if (!result || !result.targetDir) return;
-        copyText(result.targetDir).then(function () {
-          if (!mountedRef.current) return;
-          setCopied(true);
-          setTimeout(function () {
-            if (mountedRef.current) setCopied(false);
-          }, 2000);
-        }).catch(function () {
-          if (mountedRef.current) setError(t('common.copyFailed'));
+      function openTargetFolder() {
+        const folder = result && result.outputParent;
+        if (!folder || opening) return;
+        setOpening(true);
+        setError(null);
+        api('/api/dsh-plugin-porter/reveal', {
+          method: 'POST',
+          body: { path: folder },
+          timeout: 15000,
+        }).catch(function (err) {
+          if (mountedRef.current) setError(t('error.openFailed', { message: err && err.message ? err.message : String(err) }));
+        }).finally(function () {
+          if (mountedRef.current) setOpening(false);
         });
       }
 
@@ -950,10 +968,10 @@ window.__ModuleLoader__.load({
           ? h(SectionCard, { title: t('export.resultTitle') },
               h(Notice, { tone: 'success' }, t('export.done', { seconds: ((result.durationMs || 0) / 1000).toFixed(1) })),
               h('div', { style: S.field },
-                h('div', { style: S.fieldLabel }, t('export.targetDir')),
+                h('div', { style: S.fieldLabel }, t('export.archivePath')),
                 h('div', { style: S.pathRow },
-                  h('code', { style: S.code }, result.targetDir || '—'),
-                  h(ActionButton, { small: true, onClick: copyTarget }, copied ? t('common.copied') : t('common.copyPath'))
+                  h('code', { style: S.code }, result.archivePath || result.targetDir || '—'),
+                  h(ActionButton, { small: true, onClick: openTargetFolder, disabled: opening || !result.outputParent }, opening ? t('common.loading') : t('common.openFolder'))
                 )
               ),
               h('div', { style: S.statRow },
@@ -961,6 +979,10 @@ window.__ModuleLoader__.load({
                   packages: formatNumber(result.packages),
                   files: formatNumber(totals.files),
                   bytes: formatBytes(totals.bytes),
+                })),
+                h('span', { style: S.muted }, t('export.archiveStats', {
+                  bytes: formatBytes(result.archiveBytes),
+                  sha: shortHash(result.archiveSha256),
                 })),
                 h('span', { style: S.muted }, t('export.docStats', {
                   copied: formatNumber(docs.copied),
