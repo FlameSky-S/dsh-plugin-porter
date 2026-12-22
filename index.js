@@ -1,7 +1,11 @@
 import fsp from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { readJsonSafe } from './lib/util.mjs';
 import {
@@ -14,7 +18,7 @@ import {
   writeState,
 } from './lib/profile.mjs';
 import { exportPlugins } from './lib/export.mjs';
-import { installExport, scanExport } from './lib/import.mjs';
+import { installExport, isZipPath, scanExport } from './lib/import.mjs';
 import { JobRegistry } from './lib/jobs.mjs';
 import { repairPnpmStoreMetadata } from './lib/pnpm.mjs';
 
@@ -22,6 +26,9 @@ export const inject = ['webServer'];
 
 const API_PREFIX = '/api/dsh-plugin-porter';
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
+const UPLOAD_DIR = path.join(os.tmpdir(), 'dshp-upload');
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024 * 1024;
+const UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 
 let cachedPackage = null;
 async function porterPackage() {
@@ -208,6 +215,78 @@ function openFolderInFileManager(folder) {
   child.unref();
 }
 
+function isUploadedZip(file) {
+  return path.dirname(path.resolve(file)) === UPLOAD_DIR && isZipPath(file);
+}
+
+async function pruneUploads() {
+  const entries = await fsp.readdir(UPLOAD_DIR, { withFileTypes: true }).catch(() => []);
+  const cutoff = Date.now() - UPLOAD_TTL_MS;
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const file = path.join(UPLOAD_DIR, entry.name);
+    const stat = await fsp.stat(file).catch(() => null);
+    if (stat && stat.mtimeMs < cutoff) await fsp.rm(file, { force: true }).catch(() => {});
+  }
+}
+
+/**
+ * Receive the ZIP selected by the browser's file picker. Browsers intentionally
+ * hide local paths, so the chosen File is streamed to this DSH host and saved
+ * under a short temp path (also keeps the later extraction under MAX_PATH).
+ */
+async function saveUploadedZip(req) {
+  const declared = Number(req.headers?.['content-length'] || 0);
+  if (Number.isFinite(declared) && declared > MAX_UPLOAD_BYTES) {
+    throw new PorterError('ZIP file is larger than the 8 GiB safety limit.', 413);
+  }
+  await fsp.mkdir(UPLOAD_DIR, { recursive: true });
+  await pruneUploads();
+  const uploadPath = path.join(
+    UPLOAD_DIR,
+    `u-${process.pid.toString(36)}-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}.zip`,
+  );
+  const out = createWriteStream(uploadPath, { flags: 'wx' });
+  let bytes = 0;
+  const limiter = new Transform({
+    transform(chunk, _encoding, callback) {
+      bytes += chunk.length;
+      if (bytes > MAX_UPLOAD_BYTES) {
+        callback(new PorterError('ZIP file is larger than the 8 GiB safety limit.', 413));
+        return;
+      }
+      callback(null, chunk);
+    },
+  });
+  try {
+    await pipeline(req, limiter, out);
+  } catch (error) {
+    await fsp.rm(uploadPath, { force: true }).catch(() => {});
+    if (error instanceof PorterError) throw error;
+    throw new PorterError(`Could not receive the ZIP file: ${error instanceof Error ? error.message : String(error)}`, 500);
+  }
+  let valid = bytes > 0;
+  if (valid) {
+    try {
+      const handle = await fsp.open(uploadPath, 'r');
+      try {
+        const signature = Buffer.alloc(2);
+        await handle.read(signature, 0, 2, 0);
+        valid = signature.toString('latin1') === 'PK';
+      } finally {
+        await handle.close();
+      }
+    } catch {
+      valid = false;
+    }
+  }
+  if (!valid) {
+    await fsp.rm(uploadPath, { force: true }).catch(() => {});
+    throw new PorterError(bytes > 0 ? 'The selected file is not a valid ZIP archive.' : 'The uploaded ZIP file is empty.', 400);
+  }
+  return { ok: true, path: uploadPath, bytes };
+}
+
 async function repairExistingProfilePnpm(logger) {
   try {
     const profileDir = await resolveProfileDir();
@@ -229,6 +308,7 @@ export function apply(ctx) {
   const packagePromise = porterPackage();
   const jobs = new JobRegistry();
   void repairExistingProfilePnpm(logger);
+  void pruneUploads();
 
   const routeEntries = [
     route({
@@ -318,6 +398,11 @@ export function apply(ctx) {
       },
     }),
     route({
+      path: `${API_PREFIX}/import/upload`,
+      method: 'POST',
+      handler: async ({ req }) => saveUploadedZip(req),
+    }),
+    route({
       path: `${API_PREFIX}/import/scan`,
       method: 'POST',
       jsonBody: true,
@@ -325,9 +410,7 @@ export function apply(ctx) {
         const profileDir = await resolveRequestProfile(body);
         const dir = requireAbsoluteDir(body.dir, 'dir');
         const job = jobs.start('scan', async () => {
-          const result = await scanExport(dir, profileDir);
-          await writeState(profileDir, { lastImportDir: dir }).catch(() => {});
-          return result;
+          return scanExport(dir, profileDir);
         });
         return { status: 202, body: { ok: true, jobId: job.id, state: job.state } };
       },
@@ -349,6 +432,7 @@ export function apply(ctx) {
             profileDir,
             allowUnverified: body.allowUnverified === true,
           });
+          if (isUploadedZip(dir)) await fsp.rm(dir, { force: true }).catch(() => {});
           logger?.info?.(`[dsh-plugin-porter] installed ${result.installed.length} plugin(s) from ${dir}`);
           return result;
         });

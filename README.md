@@ -6,7 +6,7 @@
 
 [![Build plugin package](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml/badge.svg)](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-0.2.1-blue.svg)](package.json)
 
 这是本项目的完整中文文档，也是 GitHub 仓库首页。英文说明见 [README.en.md](README.en.md)。
 
@@ -18,7 +18,7 @@
 它解决的是三个具体问题：
 
 1. **外网导出**：选择插件，自动收集它的运行时依赖、README / LICENSE / GitHub 上游 README，生成带 SHA-256 校验的 zip 搬运包；列表里会显示插件最后更新日期。
-2. **内网导入**：在 DSH 的「设置 → 插件搬运 → 导入」里选择 zip（或解压后的目录），看到版本与安装状态，勾选后离线安装 / 更新。
+2. **内网导入**：在 DSH 的「设置 → 插件搬运 → 导入」里点「选择 ZIP 文件」，选中外网导出的 zip（无需解压；只支持 zip 文件），看到版本与安装状态，勾选后离线安装 / 更新。
 3. **自举安装**：内网机器还没有本插件时，用包内的 `install-porter.cmd` / `.ps1` 一键把它装进 DSH profile，不依赖 npm、pnpm 或网络。
 
 > 适用场景：外网机器可以联网，内网机器完全隔离；两台机器的 DSH 大版本、操作系统和 CPU 架构一致。
@@ -86,7 +86,7 @@ Linux / macOS：
 ### 第三步：内网安装 / 更新插件
 
 1. **设置 → 插件搬运 → 导入**。
-2. 填写 zip 压缩包的绝对路径（例如 `E:\dsh-plugin-porter-export-20261107-161500.zip`），也可以填解压后的目录；点「扫描搬运包」。扫描会先解压到 profile 的临时目录，结束后自动清理。
+2. 点「选择 ZIP 文件」，在文件选择弹窗里选中导出的 zip 搬运包（例如 `E:\dsh-plugin-porter-export-20261107-161500.zip`）。只支持 `.zip` 文件，不能选择解压后的目录，也不需要手动解压。选择后 zip 会自动上传到本机 DSH 服务并开始校验；扫描时会先解压到系统临时目录，结束后自动清理。
 3. 核对：
    - 校验结果（SHA-256 是否全部通过）；
    - 每个插件显示：包内版本、已安装版本、状态（新装 / 相同 / 可更新 / 降级）；
@@ -101,13 +101,13 @@ Linux / macOS：
 ### 方式 0：从 GitHub Actions 下载构建好的 zip（推荐给普通用户）
 
 1. 打开 [Build plugin package](https://github.com/FlameSky-S/dsh-plugin-porter/actions/workflows/build.yml) 工作流，点最近一次绿色运行。
-2. 在运行页面底部找到 **Artifacts**，下载 `dsh-plugin-porter-0.2.0`。
+2. 在运行页面底部找到 **Artifacts**，下载 `dsh-plugin-porter-0.2.1`。
 3. 解压后按机器状态二选一：
    - **内网机器还没有本插件**：运行 `scripts\install-porter.cmd`，把搬运助手装进默认的 `desktop` profile；
    - **已经能在设置里看到「插件搬运」**：把解压目录作为本地 bundle 安装，或运行 `scripts\install-porter.ps1` 覆盖升级。
 4. 完全退出并重启 DSH。
 
-> GitHub Actions 的 artifact 下载需要登录 GitHub。如果维护者已经推送 `v0.2.0` 标签，[Releases](https://github.com/FlameSky-S/dsh-plugin-porter/releases) 页面会附同样的 zip 和 `.sha256`，可以直接拷到内网。
+> GitHub Actions 的 artifact 下载需要登录 GitHub。如果维护者已经推送 `v0.2.1` 标签，[Releases](https://github.com/FlameSky-S/dsh-plugin-porter/releases) 页面会附同样的 zip 和 `.sha256`，可以直接拷到内网。
 
 ### 方式 A：从源码目录安装（推荐给开发者）
 
@@ -141,7 +141,7 @@ git clone https://github.com/FlameSky-S/dsh-plugin-porter.git
 
 ### 导入页
 
-- 扫描 zip（或解压后的目录）后显示清单来源、生成时间、目标 profile、文件校验结果；导入时会先备份再安装。
+- 点击「选择 ZIP 文件」并上传 zip 后，显示清单来源、生成时间、目标 profile、文件校验结果；导入时会先备份再安装。仅支持外网导出的 zip 压缩包。
 - 插件状态：
   - `new`：本机未安装；
   - `same`：版本相同（默认不勾选，可手动重装）；
@@ -165,8 +165,8 @@ git clone https://github.com/FlameSky-S/dsh-plugin-porter.git
 2. 打标签并推送：
 
    ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.2.1
+   git push origin v0.2.1
    ```
 
 3. 工作流会校验标签与 `package.json` 版本一致，然后创建 Release 并附上 zip 与 `.sha256`。
@@ -317,11 +317,11 @@ node --check bin/porter.mjs
 # 本地导出 zip
 node bin/porter.mjs export --plugins dsh-skill-hub --out .porter-test/exports
 
-# 扫描 zip 或解压目录
+# 扫描导出的 zip（仅支持 zip）
 node bin/porter.mjs scan --dir .porter-test/exports/<生成的 zip>
 
 # 在临时 profile 上测试离线安装
-node bin/porter.mjs install --dir <zip或目录> --plugins dsh-skill-hub --profile-dir .porter-test/profile
+node bin/porter.mjs install --dir <zip> --plugins dsh-skill-hub --profile-dir .porter-test/profile
 ```
 
 目录：

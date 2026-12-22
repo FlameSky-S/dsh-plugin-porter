@@ -8,7 +8,7 @@
 {
   "schema": "dsh-plugin-porter/export@1",
   "createdAt": "2026-11-07T08:14:01.821Z",
-  "createdBy": { "name": "dsh-plugin-porter", "version": "0.2.0" },
+  "createdBy": { "name": "dsh-plugin-porter", "version": "0.2.1" },
   "source": {
     "profileDir": "C:\\Users\\alice\\.dsh\\profiles\\desktop",
     "profileName": "desktop",
@@ -49,7 +49,7 @@
 
 `packages[].path` 必须是导出目录内的相对路径；扫描时用路径包含检查拒绝 `..` 穿越。`plugins[].closure` 是安装该插件时需要一起复制的所有包键。
 
-导出产物是一个 zip 压缩包，内部根目录包含上述 `manifest.json`、`checksums.json`、`packages/`、`docs/`、`porter/` 和安装脚本。Windows 使用 PowerShell 的 `System.IO.Compression.ZipFile` 生成/解压（UTF-8 文件名、逐条目路径检查、8 GiB 展开上限），不依赖系统 `zip`/`unzip`。导入 zip 时先解压到 `<profile>/.dsh-plugin-porter/import-cache/`，扫描/安装结束后自动清理。
+导出产物是一个 zip 压缩包，内部根目录包含上述 `manifest.json`、`checksums.json`、`packages/`、`docs/`、`porter/` 和安装脚本。Windows 使用 PowerShell 的 `System.IO.Compression.ZipFile` 生成/解压（UTF-8 文件名、逐条目路径检查、8 GiB 展开上限），不依赖系统 `zip`/`unzip`。导入只接受导出的 `.zip` 文件（手动解压后的目录会被拒绝）。zip 先解压到系统临时目录 `os.tmpdir()/dshp-cache/` 下的短随机路径（避免 Windows 260 字符路径限制），扫描/安装结束后自动清理。Web UI 通过隐藏的 `<input type="file">` 选择 zip，经 `POST /import/upload` 上传到同一台机器的 DSH 服务（不离开本机），随后自动调用扫描任务。
 
 ## 2. 依赖闭包算法
 
@@ -122,6 +122,7 @@ install(path, selected):
 | GET | `/plugins` | 已安装插件清单 |
 | POST | `/export` | 启动导出任务（`pluginNames`、`outputParent`、`includeDocs`、`fetchDocs`），返回 `202 {jobId}` |
 | POST | `/import/scan` | 启动扫描任务（`dir`），返回 `202 {jobId}` |
+| POST | `/import/upload` | 上传 zip（原始二进制请求体，最多 8 GiB），保存到 `os.tmpdir()/dshp-upload/` 并返回 `{ path, bytes }`；24 小时后清理 |
 | POST | `/import/install` | 启动安装任务（`dir`、`pluginNames`、`allowUnverified`），返回 `202 {jobId}` |
 | GET | `/job?jobId=…` | 轮询任务：`running` / `done` + `result` / `error` |
 | POST | `/reveal` | 在系统文件管理器中打开 `{path}`（仅绝对目录，win32 用 `explorer.exe`） |

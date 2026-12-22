@@ -22,10 +22,10 @@ function usage() {
   porter list                      列出当前 profile 中已安装的插件
   porter status                    显示 profile / DSH / 搬运助手状态
   porter export --all --out <目录>  导出全部插件为 zip（或 --plugins a,b）
-  porter scan --dir <zip或目录>     扫描并校验搬运包
-  porter install --dir <zip或目录> --plugins a,b
+  porter scan --dir <zip>           扫描并校验搬运包（仅支持导出的 zip）
+  porter install --dir <zip> --plugins a,b
                                    安装/更新指定插件
-  porter verify --dir <zip或目录>   仅校验文件完整性
+  porter verify --dir <zip>         仅校验文件完整性
   porter repair                    修复 pnpm store 元数据（卸载报错时使用）
   porter where                     显示插件包目录
 
@@ -237,7 +237,7 @@ async function main() {
   }
 
   if (command === 'scan' || command === 'verify') {
-    if (!options.dir) throw new Error('Specify --dir <zip-or-directory>');
+    if (!options.dir) throw new Error('Specify --dir <zip>');
     const result = await scanExport(path.resolve(options.dir), profileDir);
     if (options.json) {
       console.log(JSON.stringify(result, null, 2));
@@ -271,7 +271,7 @@ async function main() {
   }
 
   if (command === 'install') {
-    if (!options.dir) throw new Error('Specify --dir <zip-or-directory>');
+    if (!options.dir) throw new Error('Specify --dir <zip>');
     if (options.pluginNames.length === 0) throw new Error('Specify --plugins a,b');
     const result = await installExport({
       exportDir: path.resolve(options.dir),

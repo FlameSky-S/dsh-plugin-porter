@@ -93,14 +93,18 @@ window.__ModuleLoader__.load({
       'export.mediaHint': '请把生成的 zip 复制到 DVD / U 盘 / 移动硬盘。内网导入时可直接选择 zip，无需解压。',
       'export.warnTitle': '导出提示',
 
-      'import.title': '扫描搬运包',
-      'import.dirLabel': '搬运包路径',
-      'import.dirPlaceholder': '例如 E:\\dsh-plugin-porter-export-20261107-161500.zip',
-      'import.dirHint': '填写 zip 压缩包或解压后的根目录（包含 manifest.json 与 packages/），扫描不会修改任何文件。',
-      'import.scan': '扫描搬运包',
+      'import.title': '选择 ZIP 搬运包',
+      'import.zipLabel': 'ZIP 搬运包',
+      'import.chooseZip': '选择 ZIP 文件',
+      'import.uploading': '正在读取 ZIP…',
+      'import.uploadingProgress': '正在把 ZIP 传到本机服务… {percent}%（文件不会离开这台电脑）',
+      'import.zipHint': '只支持外网导出的 .zip 压缩包，请勿解压。选择后会自动校验全部文件，并列出可安装的插件。',
+      'import.zipOnly': '只支持 .zip 压缩包，请选择外网导出的 ZIP 文件。',
+      'import.needZip': '请先选择 ZIP 搬运包。',
+      'import.selectedZip': '已选：{name}（{size}）',
+      'import.scan': '重新校验',
       'import.scanBusy': '扫描中…',
       'import.scanning': '正在扫描并校验文件…',
-      'import.needDir': '请填写搬运包路径。',
       'import.summaryTitle': '搬运包信息',
       'import.createdAt': '导出时间',
       'import.sourceLabel': '来源',
@@ -148,7 +152,7 @@ window.__ModuleLoader__.load({
       'about.workflowIntro': '外网机器导出 → 移动介质 → 内网机器扫描安装。整个过程不访问 npm registry，也不执行 pnpm install。',
       'about.step1': '在外网机器打开 设置 → 插件搬运 → 导出，勾选插件并导出到本地磁盘。',
       'about.step2': '把导出的 zip 压缩包复制到 DVD / U 盘 / 移动硬盘。',
-      'about.step3': '在内网机器打开 设置 → 插件搬运 → 导入，选择该 zip 或解压后的目录并核对校验状态。',
+      'about.step3': '在内网机器打开 设置 → 插件搬运 → 导入，点击「选择 ZIP 文件」选中该压缩包并核对校验状态。',
       'about.step4': '勾选要安装的插件并点击安装，然后重启 DSH。',
       'about.installTitle': '在没有搬运插件的机器上引导安装',
       'about.installIntro': '如果内网机器还没装「插件搬运」：先解压导出的 zip，在根目录运行 install-porter.cmd；或使用 PowerShell 执行下面的命令。完成后重启 DSH，再打开 设置 → 插件搬运。',
@@ -235,14 +239,18 @@ window.__ModuleLoader__.load({
       'export.mediaHint': 'Copy the generated zip to a DVD / USB drive / removable disk. In Import you can select the zip directly; no extraction is needed.',
       'export.warnTitle': 'Export warnings',
 
-      'import.title': 'Scan an export package',
-      'import.dirLabel': 'Export package path',
-      'import.dirPlaceholder': 'e.g. E:\\dsh-plugin-porter-export-20261107-161500.zip',
-      'import.dirHint': 'Point at the .zip archive or an extracted export root (containing manifest.json and packages/). Scanning does not modify any file.',
-      'import.scan': 'Scan package',
+      'import.title': 'Choose a ZIP export package',
+      'import.zipLabel': 'ZIP export package',
+      'import.chooseZip': 'Choose ZIP file',
+      'import.uploading': 'Reading ZIP…',
+      'import.uploadingProgress': 'Sending the ZIP to the local service… {percent}% (the file never leaves this computer)',
+      'import.zipHint': 'Only the .zip archive exported on the internet machine is supported; do not extract it. The files are verified automatically and installable plugins are listed.',
+      'import.zipOnly': 'Only .zip export archives are supported. Choose the ZIP file exported by Plugin Porter.',
+      'import.needZip': 'Choose a ZIP export package first.',
+      'import.selectedZip': 'Selected: {name} ({size})',
+      'import.scan': 'Verify again',
       'import.scanBusy': 'Scanning…',
       'import.scanning': 'Scanning and verifying files…',
-      'import.needDir': 'Enter the export package path.',
       'import.summaryTitle': 'Export package',
       'import.createdAt': 'Created at',
       'import.sourceLabel': 'Source',
@@ -290,7 +298,7 @@ window.__ModuleLoader__.load({
       'about.workflowIntro': 'Export on an internet-connected machine → removable media → scan and install on the intranet machine. No npm registry is accessed and no pnpm install runs.',
       'about.step1': 'On the internet machine open Settings → Plugin Porter → Export, choose plugins and export to a local disk.',
       'about.step2': 'Copy the exported zip archive to a DVD / USB drive / removable disk.',
-      'about.step3': 'On the intranet machine open Settings → Plugin Porter → Import, select that zip (or its extracted folder) and check the verification status.',
+      'about.step3': 'On the intranet machine open Settings → Plugin Porter → Import, click Choose ZIP file, select the archive and check the verification status.',
       'about.step4': 'Select the plugins to install, click Install, then restart DSH.',
       'about.installTitle': 'Bootstrap the porter on a machine without it',
       'about.installIntro': 'If the intranet machine does not have Plugin Porter yet: extract the exported zip and run install-porter.cmd from its root; or run the PowerShell command below. Then restart DSH and open Settings → Plugin Porter.',
@@ -442,6 +450,46 @@ window.__ModuleLoader__.load({
       } catch (err) {
         return Promise.reject(err);
       }
+    }
+
+    /**
+     * Browsers deliberately do not expose the local path of a file chosen in
+     * <input type=file>. Stream the selected ZIP to this DSH host with XHR so
+     * we can show upload progress without a fetch-size timeout.
+     */
+    function uploadZip(file, onProgress) {
+      return new Promise(function (resolve, reject) {
+        try {
+          const xhr = new XMLHttpRequest();
+          const url = new URL('api/dsh-plugin-porter/import/upload', document.baseURI).href;
+          xhr.open('POST', url, true);
+          xhr.setRequestHeader('x-dsh-plugin-porter', '1');
+          xhr.setRequestHeader('content-type', 'application/zip');
+          xhr.upload.onprogress = function (event) {
+            if (onProgress && event.lengthComputable && event.total > 0) {
+              onProgress(event.loaded, event.total);
+            }
+          };
+          xhr.onload = function () {
+            let data = null;
+            try { data = JSON.parse(xhr.responseText); } catch (parseError) { data = null; }
+            if (xhr.status >= 200 && xhr.status < 300 && data && data.ok) {
+              resolve(data);
+              return;
+            }
+            const serverMessage = data && typeof data.error === 'string' ? data.error : '';
+            const err = new Error(serverMessage || ('HTTP ' + xhr.status));
+            err.status = xhr.status;
+            err.fromServer = serverMessage !== '';
+            reject(err);
+          };
+          xhr.onerror = function () { reject(new Error('network error while sending the ZIP file')); };
+          xhr.onabort = function () { reject(new Error('upload aborted')); };
+          xhr.send(file);
+        } catch (err) {
+          reject(err);
+        }
+      });
     }
 
     const JOB_POLL_INTERVAL_MS = 800;
@@ -1057,6 +1105,10 @@ window.__ModuleLoader__.load({
     function ImportTab(props) {
       const t = props.t;
       const [dirInput, setDirInput] = React.useState('');
+      const [zipName, setZipName] = React.useState('');
+      const [zipBytes, setZipBytes] = React.useState(0);
+      const [uploading, setUploading] = React.useState(false);
+      const [uploadProgress, setUploadProgress] = React.useState(0);
       const [scanning, setScanning] = React.useState(false);
       const [scanError, setScanError] = React.useState(null);
       const [scanResult, setScanResult] = React.useState(null);
@@ -1067,6 +1119,8 @@ window.__ModuleLoader__.load({
       const [backupCopied, setBackupCopied] = React.useState(false);
 
       const mountedRef = React.useRef(true);
+      const fileInputRef = React.useRef(null);
+      const uploadSeqRef = React.useRef(0);
 
       React.useEffect(function () {
         mountedRef.current = true;
@@ -1102,15 +1156,15 @@ window.__ModuleLoader__.load({
         });
       }
 
-      function chooseImportDir() {
-        pickFolder(t, props.pickDirectory, setDirInput, setScanError);
+      function chooseZipFile() {
+        if (fileInputRef.current) fileInputRef.current.click();
       }
 
-      function scan() {
-        const dir = dirInput.trim();
+      function scanPath(target) {
+        const dir = String(target || '').trim();
         if (!dir) {
-          setScanError(t('import.needDir'));
-          return;
+          setScanError(t('import.needZip'));
+          return Promise.resolve();
         }
         setScanning(true);
         setScanError(null);
@@ -1118,7 +1172,7 @@ window.__ModuleLoader__.load({
         setSelected({});
         setInstallResult(null);
         setInstallError(null);
-        runJob('/api/dsh-plugin-porter/import/scan', { dir: dir }, SCAN_TIMEOUT).then(function (data) {
+        return runJob('/api/dsh-plugin-porter/import/scan', { dir: dir }, SCAN_TIMEOUT).then(function (data) {
           if (!mountedRef.current) return;
           setScanResult(data || {});
           const next = {};
@@ -1132,6 +1186,46 @@ window.__ModuleLoader__.load({
           setScanError(errorText(t, err));
         }).finally(function () {
           if (mountedRef.current) setScanning(false);
+        });
+      }
+
+      function scan() {
+        return scanPath(dirInput);
+      }
+
+      function onZipChosen(event) {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        if (!/\.zip$/i.test(file.name)) {
+          setScanError(t('import.zipOnly'));
+          return;
+        }
+        const seq = ++uploadSeqRef.current;
+        setZipName(file.name);
+        setZipBytes(file.size || 0);
+        setDirInput('');
+        setScanResult(null);
+        setSelected({});
+        setInstallResult(null);
+        setInstallError(null);
+        setScanError(null);
+        setUploadProgress(0);
+        setUploading(true);
+        uploadZip(file, function (loaded, total) {
+          if (mountedRef.current && seq === uploadSeqRef.current) {
+            setUploadProgress(Math.min(100, Math.round((loaded / total) * 100)));
+          }
+        }).then(function (uploaded) {
+          if (!mountedRef.current || seq !== uploadSeqRef.current) return undefined;
+          setUploading(false);
+          setUploadProgress(100);
+          setDirInput(uploaded.path);
+          return scanPath(uploaded.path);
+        }).catch(function (err) {
+          if (!mountedRef.current || seq !== uploadSeqRef.current) return;
+          setUploading(false);
+          setScanError(errorText(t, err));
         });
       }
 
@@ -1180,25 +1274,33 @@ window.__ModuleLoader__.load({
       return h('div', { style: S.stack },
         h(SectionCard, { title: t('import.title') },
           h('div', { style: S.field },
-            h('span', { style: S.fieldLabel }, t('import.dirLabel')),
+            h('span', { style: S.fieldLabel }, t('import.zipLabel')),
             h('div', { style: S.pathRow },
               h('input', {
-                type: 'text',
-                value: dirInput,
-                placeholder: t('import.dirPlaceholder'),
-                spellCheck: false,
-                onChange: function (event) { setDirInput(event.target.value); },
-                onKeyDown: function (event) {
-                  if (event.key === 'Enter' && !scanning && !installing) scan();
-                },
-                style: mergeStyles(S.input, S.inputFlex),
+                ref: fileInputRef,
+                type: 'file',
+                accept: '.zip,application/zip,application/x-zip-compressed',
+                style: { display: 'none' },
+                onChange: onZipChosen,
               }),
-              h(ActionButton, { small: true, onClick: chooseImportDir, disabled: scanning || installing }, t('common.chooseFolder'))
+              h(ActionButton, {
+                small: true,
+                primary: !zipName || !!scanError,
+                onClick: chooseZipFile,
+                disabled: uploading || scanning || installing,
+              }, uploading ? t('import.uploading') : t('import.chooseZip')),
+              zipName
+                ? h('span', { style: mergeStyles(S.hint, { margin: 0, wordBreak: 'break-all' }) },
+                    t('import.selectedZip', { name: zipName, size: formatBytes(zipBytes) }))
+                : null
             ),
-            h('span', { style: S.hint }, t('import.dirHint'))
+            h('span', { style: S.hint }, t('import.zipHint'))
           ),
+          uploading
+            ? h(Notice, { tone: 'info' }, t('import.uploadingProgress', { percent: formatNumber(uploadProgress) }))
+            : null,
           h('div', { style: S.actions },
-            h(ActionButton, { primary: true, onClick: scan, disabled: scanning || installing }, scanning ? t('import.scanBusy') : t('import.scan'))
+            h(ActionButton, { onClick: scan, disabled: uploading || scanning || installing || !dirInput }, scanning ? t('import.scanBusy') : t('import.scan'))
           ),
           scanning ? h(Notice, { tone: 'info' }, t('import.scanning')) : null,
           scanError ? h(Notice, { tone: 'danger', title: t('common.error') }, scanError) : null
@@ -1415,7 +1517,7 @@ window.__ModuleLoader__.load({
           h(ExportTab, { t: t, pickDirectory: pickDirectory })
         ),
         h('div', { style: tab === 'import' ? null : S.hidden, role: 'tabpanel' },
-          h(ImportTab, { t: t, pickDirectory: pickDirectory })
+          h(ImportTab, { t: t })
         ),
         h('div', { style: tab === 'about' ? null : S.hidden, role: 'tabpanel' },
           h(AboutTab, { t: t })

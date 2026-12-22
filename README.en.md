@@ -12,7 +12,7 @@ Export installed DSH plugins — with their **dependency closure** and **documen
 Air-gapped DSH machines cannot reach the npm registry. This plugin:
 
 1. **Exports** selected plugins plus every runtime dependency, README/LICENSE/GitHub docs, and SHA-256 checksums as a zip archive; the list also shows each plugin's last-updated date.
-2. **Imports** on the intranet: scans the zip (or an extracted folder), shows versions and update status, and copies the selected package closure into the profile.
+2. **Imports** on the intranet: pick the exported ZIP with the built-in file picker, verify it automatically, see versions and update status, and copy the selected package closure into the profile. ZIP only — no manual extraction.
 3. **Self-installs** on a machine that does not have the plugin yet via `install-porter.cmd` / `.ps1` / `.sh`.
 
 Typical setup: an online machine exports; a fully isolated machine imports. Both should use the same DSH major version, OS, and CPU architecture.
@@ -69,7 +69,7 @@ Linux/macOS:
 ### 3. Install or update plugins
 
 1. **Settings → Plugin Porter → Import**.
-2. Enter the absolute path of the zip (for example `E:\dsh-plugin-porter-export-YYYYMMDD-HHmmss.zip`) or an extracted folder, then scan. A zip is extracted to a temporary profile directory and cleaned up automatically.
+2. Click **Choose ZIP file** and pick the exported `.zip` (for example `E:\dsh-plugin-porter-export-YYYYMMDD-HHmmss.zip`). ZIP only — an extracted folder is not accepted, and you do not need to extract it yourself. The ZIP is uploaded to the local DSH service, extracted to a short system temporary directory, verified automatically, and cleaned up afterwards.
 3. Check integrity, versions, and statuses (`new` / `same` / `update` / `downgrade`).
 4. Install the selected plugins. Affected packages and `package.json` are backed up first; failures roll back.
 5. Fully quit and restart DSH.
